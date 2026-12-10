@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 # setup_db.sh : PortFlow DB 초기 구성 (재실행 가능)
-#   1) portflow DB 생성  2) 역할 생성  3) 스키마·권한  4) ref·bronze 테이블
+#   1) portflow DB 생성  2) 역할 생성  3) 스키마·권한  4) ref·bronze 테이블  5) silver 테이블
 # 실행: 프로젝트 루트에서  bash sql/setup_db.sh
 # 접속: admin(superuser)으로 유닉스 소켓 접속 (pg_hba.conf의 peer 인증)
 # 보안: .env의 비밀번호는 환경변수로만 전달하고 화면·명령줄 인자에 남기지 않는다
@@ -25,12 +25,14 @@ set +a
 # -X: ~/.psqlrc 무시, -q: 조용히, ON_ERROR_STOP: 오류 시 즉시 중단
 PSQL=("$PG_BIN/psql" -X -q -v ON_ERROR_STOP=1)
 
-echo "[1/4] 데이터베이스 생성"
+echo "[1/5] 데이터베이스 생성"
 "${PSQL[@]}" -d postgres -f sql/00_create_database.sql
-echo "[2/4] 역할 생성"
+echo "[2/5] 역할 생성"
 "${PSQL[@]}" -d postgres -f sql/01_roles.sql
-echo "[3/4] 스키마·권한"
+echo "[3/5] 스키마·권한"
 "${PSQL[@]}" -d "$PG_DB" -f sql/02_schemas_privileges.sql
-echo "[4/4] ref·bronze 테이블"
+echo "[4/5] ref·bronze 테이블"
 "${PSQL[@]}" -d "$PG_DB" -f sql/03_ref_bronze_tables.sql
+echo "[5/5] silver 테이블"
+"${PSQL[@]}" -d "$PG_DB" -f sql/04_silver_tables.sql
 echo "완료"
