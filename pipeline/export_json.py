@@ -1,7 +1,8 @@
 """
 JSON 내보내기: gold View를 읽어 정적 대시보드(docs/)가 쓸 JSON 파일을 만든다.
 
-  gold.v_schedule_latest + gold.v_terminal_status  ->  docs/data/schedule.json
+  gold.v_schedule_latest + gold.v_terminal_status   ->  docs/data/schedule.json (대시보드)
+  gold.v_schedule_history + gold.v_terminal_status  ->  docs/data/history.json  (엑셀 다운로드)
 
 왜 JSON인가
   GitHub Pages는 정적 파일만 제공한다. 브라우저가 DB에 직접 접속하면 접속 정보가 노출되므로,
@@ -30,6 +31,11 @@ from bronze import KST
 from db import PROJECT_ROOT, connect
 
 DEFAULT_OUT = PROJECT_ROOT / "docs" / "data" / "schedule.json"
+DEFAULT_HISTORY_OUT = PROJECT_ROOT / "docs" / "data" / "history.json"
+
+# 엑셀 다운로드에서 고를 수 있는 범위 (화면 팝업과 같은 값: 과거 15일 ~ 미래 48시간)
+HISTORY_PAST = "15 days"
+HISTORY_FUTURE = "48 hours"
 
 # 화면 표(접안 중 + 24시간 이내)에 들어올 수 있는 배만 내보낸다.
 #  - ETA <= 기준 시각 + 48시간: JSON이 최대 24시간 늦게 갱신돼도 24시간 범위가 비지 않게
@@ -51,6 +57,20 @@ WHERE l.eta IS NOT NULL
 ORDER BY l.terminal_id, l.eta
 """
 
+# 다운로드 범위와 접안 기간(ETA~ETD)이 겹칠 수 있는 기항만 내보낸다
+# ETD가 비어 있으면 ETA로 판단한다
+HISTORY_SQL = f"""
+WITH t AS (SELECT gold.as_of() AS now_ts)
+SELECT h.terminal_id, h.vessel_name, h.berth, h.eta, h.etd,
+       h.last_change_items, h.last_change_at
+FROM gold.v_schedule_history h
+CROSS JOIN t
+WHERE h.eta IS NOT NULL
+  AND coalesce(h.etd, h.eta) >= t.now_ts - interval '{HISTORY_PAST}'
+  AND h.eta <= t.now_ts + interval '{HISTORY_FUTURE}'
+ORDER BY h.terminal_id, h.eta
+"""
+
 TERMINAL_SQL = """
 SELECT terminal_id, operator_code, terminal_label,
        last_success_collected_at, last_attempt_status
@@ -64,7 +84,23 @@ def iso_kst(dt: datetime | None) -> str | None:
     return dt.astimezone(KST).isoformat(timespec="seconds") if dt else None
 
 
-def build_payload(conn) -> dict:
+def schedule_rows(conn, sql: str) -> list[dict]:
+    """스케줄 행을 화면용 필드만 골라 dict로 바꾼다 (schedule.json, history.json 공통)."""
+    return [
+        {
+            "terminal_id": tid,
+            "vessel_name": name,
+            "vessel": berth,                        # 화면의 vessel 컬럼 = 선석
+            "eta": iso_kst(eta),
+            "etd": iso_kst(etd),
+            "change_items": items or [],             # 마지막 변경의 이전→현재 문구
+            "change_detected_at": iso_kst(changed_at),
+        }
+        for tid, name, berth, eta, etd, items, changed_at in conn.execute(sql).fetchall()
+    ]
+
+
+def build_payload(conn, schedule_sql: str = SCHEDULE_SQL) -> dict:
     generated_at = conn.execute("SELECT gold.as_of()").fetchone()[0]
     terminals = [
         {
@@ -76,18 +112,7 @@ def build_payload(conn) -> dict:
         }
         for tid, code, label, last_ok, status in conn.execute(TERMINAL_SQL).fetchall()
     ]
-    schedules = [
-        {
-            "terminal_id": tid,
-            "vessel_name": name,
-            "vessel": berth,                        # 화면의 vessel 컬럼 = 선석
-            "eta": iso_kst(eta),
-            "etd": iso_kst(etd),
-            "change_items": items or [],             # 마지막 변경의 이전→현재 문구
-            "change_detected_at": iso_kst(changed_at),
-        }
-        for tid, name, berth, eta, etd, items, changed_at in conn.execute(SCHEDULE_SQL).fetchall()
-    ]
+    schedules = schedule_rows(conn, schedule_sql)
     last_ok = [t["last_success_at"] for t in terminals if t["last_success_at"]]
     return {
         "generated_at": iso_kst(generated_at),
@@ -100,7 +125,7 @@ def build_payload(conn) -> dict:
 def write_atomic(path: Path, payload: dict) -> None:
     """임시 파일에 다 쓴 뒤 이름을 바꾼다. 화면이 반쯤 쓴 JSON을 읽는 일을 막는다."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".schedule_", suffix=".json")
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.stem}_", suffix=".json")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(payload, f, ensure_ascii=False, indent=2)
@@ -115,6 +140,8 @@ def write_atomic(path: Path, payload: dict) -> None:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="gold View를 정적 대시보드용 JSON으로 내보내기")
     p.add_argument("--out", type=Path, default=DEFAULT_OUT, help=f"출력 파일 (기본 {DEFAULT_OUT})")
+    p.add_argument("--history-out", type=Path, default=DEFAULT_HISTORY_OUT,
+                   help=f"엑셀 다운로드용 이력 파일 (기본 {DEFAULT_HISTORY_OUT})")
     p.add_argument("--as-of", help="검증용 기준 시각 고정, 예: '2026-12-10 21:30+09'")
     args = p.parse_args(argv)
 
@@ -122,10 +149,14 @@ def main(argv=None) -> int:
         if args.as_of:
             conn.execute("SELECT set_config('portflow.as_of', %s, false)", (args.as_of,))
         payload = build_payload(conn)
+        history = build_payload(conn, HISTORY_SQL)
 
     write_atomic(args.out, payload)
+    write_atomic(args.history_out, history)
     print(f"[export] 기준 {payload['generated_at']}  스케줄 {len(payload['schedules'])}행, "
           f"부두 {len(payload['terminals'])}개 → {args.out}")
+    print(f"[export] 이력(과거 {HISTORY_PAST} ~ 미래 {HISTORY_FUTURE}) "
+          f"{len(history['schedules'])}행 → {args.history_out}")
     return 0
 
 

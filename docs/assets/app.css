@@ -60,6 +60,64 @@ body {
 .white { color: #f3f4f6; }
 .orange { color: var(--orange); }
 
+/* ---------- 시간표 다운로드 버튼 + 팝업 ---------- */
+.download-btn {
+  width: 100%;
+  margin-top: 16px;
+  padding: 9px 6px;
+  color: #0b1220;
+  background: #38bdf8;
+  border: none;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.download-btn:hover { background: #7dd3fc; }
+
+.download-dialog {
+  width: min(520px, calc(100vw - 32px));
+  padding: 20px 22px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.download-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
+.download-dialog h2 { margin: 0 0 6px; font-size: 17px; }
+.dl-desc, .dl-hint { margin: 0 0 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.dl-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.dl-presets button, .dl-actions button {
+  padding: 6px 12px;
+  color: var(--text);
+  background: var(--row);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.dl-presets button:hover, .dl-actions .secondary:hover { background: var(--row-alt); }
+.dl-fields { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 8px; }
+.dl-fields label { display: flex; flex-direction: column; gap: 4px; flex: 1; font-size: 12px; color: var(--muted); }
+.dl-fields input {
+  padding: 6px 8px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 13px;
+  color-scheme: dark;
+}
+.dl-sep { padding-bottom: 7px; color: var(--muted); }
+.dl-msg { min-height: 18px; margin: 0 0 10px; color: var(--red); font-size: 12px; }
+.dl-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.dl-actions .primary { color: #0b1220; background: #38bdf8; border-color: #38bdf8; font-weight: 700; }
+.dl-actions .primary:hover { background: #7dd3fc; }
+.dl-actions .primary:disabled { opacity: 0.6; cursor: wait; }
+
 /* ---------- 오른쪽 본문 ---------- */
 .content { flex: 1; min-width: 0; }
 
@@ -209,6 +267,8 @@ td.change.one-line { white-space: nowrap; overflow: hidden; text-overflow: ellip
   }
   .brand { margin-bottom: 8px; }
   .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .dl-fields { flex-direction: column; align-items: stretch; }
+  .dl-sep { display: none; }
   .topbar { flex-wrap: wrap; height: auto; padding: 8px 16px; gap: 12px; }
   .panel { overflow-x: auto; }
   .panel.terminal { grid-template-columns: 72px 1fr; }

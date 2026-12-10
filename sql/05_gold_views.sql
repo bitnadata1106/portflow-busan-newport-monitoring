@@ -161,6 +161,27 @@ COMMENT ON VIEW gold.v_terminal_status IS
     '부두별 마지막 성공 스냅샷·수집 시각과 최근 시도 결과 (데이터가 오래됐거나 실패했음을 화면에 표시하는 근거)';
 
 -- -----------------------------------------------------------------------------
+-- ③-2 한 기항의 "마지막 변경" 1건 (④ 화면 원본과 ④-2 이력이 같은 규칙을 쓰도록 한 곳에 둠)
+--      같은 call_key 또는 vessel_voyage_key(부두 이동도 이어짐), 기준 스냅샷 이전 30일 안,
+--      변경 문구가 있는 가장 최근 행
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION gold.last_change(p_call_key text, p_vvk text, p_snapshot_id text)
+RETURNS TABLE (change_items text[], collected_at timestamptz, snapshot_id text)
+LANGUAGE sql STABLE AS $$
+    SELECT h.change_items, h.collected_at, h.snapshot_id
+    FROM gold.v_schedule_change h
+    WHERE (h.call_key = p_call_key OR h.vessel_voyage_key = p_vvk)
+      AND h.snapshot_id <= p_snapshot_id
+      AND to_timestamp(h.snapshot_id, 'YYYYMMDD_HH24')
+          >= to_timestamp(p_snapshot_id, 'YYYYMMDD_HH24') - interval '30 days'
+      AND cardinality(h.change_items) > 0
+    ORDER BY h.snapshot_id DESC
+    LIMIT 1
+$$;
+COMMENT ON FUNCTION gold.last_change(text, text, text) IS
+    '기항(call_key·vessel_voyage_key)의 마지막 변경 1건: 이전→현재 문구, 감지 시각, 스냅샷';
+
+-- -----------------------------------------------------------------------------
 -- ④ 화면 원본: 부두마다 마지막으로 성공한 스냅샷의 행 (시각과 무관, JSON 내보내기 원천)
 -- -----------------------------------------------------------------------------
 CREATE VIEW gold.v_schedule_latest AS
@@ -171,20 +192,53 @@ SELECT ts.operator_code, ts.terminal_label, sc.*,
 FROM gold.v_terminal_status ts
 JOIN gold.v_schedule_change sc
   ON sc.terminal_id = ts.terminal_id AND sc.snapshot_id = ts.last_success_snapshot_id
-LEFT JOIN LATERAL (        -- 같은 기항의 이력 중 가장 최근 변경 1건 (30일 이내, 부두 이동도 이어짐)
-    SELECT h.change_items, h.collected_at, h.snapshot_id
-    FROM gold.v_schedule_change h
-    WHERE (h.call_key = sc.call_key OR h.vessel_voyage_key = sc.vessel_voyage_key)
-      AND h.snapshot_id <= sc.snapshot_id
-      AND to_timestamp(h.snapshot_id, 'YYYYMMDD_HH24')
-          >= to_timestamp(sc.snapshot_id, 'YYYYMMDD_HH24') - interval '30 days'
-      AND cardinality(h.change_items) > 0
-    ORDER BY h.snapshot_id DESC
-    LIMIT 1
-) lc ON true;
+LEFT JOIN LATERAL gold.last_change(sc.call_key, sc.vessel_voyage_key, sc.snapshot_id) lc ON true;
 
 COMMENT ON VIEW gold.v_schedule_latest IS
     '부두별 최신 성공 스냅샷의 스케줄 + 그 기항의 마지막 변경(이전→현재 문구, 감지 시각)';
+
+-- -----------------------------------------------------------------------------
+-- ④-2 이력: 최근 30일 스냅샷에서 기항마다 "마지막으로 알려진 스케줄" 1행 (엑셀 다운로드용)
+--      사이트 조회 범위가 바뀌어 최신 스냅샷에서 사라진 배도 마지막으로 본 값으로 남는다
+--      부두를 옮긴 배는 call_key가 달라지므로, 더 최근 스냅샷에 같은 vessel_voyage_key가
+--      다른 call_key로 있으면 이전 부두 행을 뺀다 (항차가 빈 키 '이름:/'로는 잇지 않음)
+-- -----------------------------------------------------------------------------
+CREATE VIEW gold.v_schedule_history AS
+WITH t AS (
+    SELECT gold.as_of() AS now_ts
+),
+rows_in AS (               -- 기준 시각 이전 30일 안에 성공한 스냅샷의 행
+    SELECT sc.*
+    FROM gold.v_schedule_change sc
+    JOIN silver.load_log l
+      ON l.snapshot_id = sc.snapshot_id AND l.terminal_id = sc.terminal_id AND l.status = 'success'
+    CROSS JOIN t
+    WHERE to_timestamp(sc.snapshot_id, 'YYYYMMDD_HH24')::timestamp AT TIME ZONE 'Asia/Seoul'
+          BETWEEN t.now_ts - interval '30 days' AND t.now_ts
+),
+last_seen AS (             -- 기항(call_key)마다 가장 최근 스냅샷의 행
+    SELECT DISTINCT ON (call_key) *
+    FROM rows_in
+    ORDER BY call_key, snapshot_id DESC, source_row_number
+)
+SELECT r.terminal_id, ref.operator_code, ref.terminal_label,
+       r.vessel_name, r.berth, r.eta, r.etd,
+       lc.change_items AS last_change_items,
+       lc.collected_at AS last_change_at,
+       r.snapshot_id, r.call_key
+FROM last_seen r
+JOIN ref.terminal ref ON ref.terminal_id = r.terminal_id
+LEFT JOIN LATERAL gold.last_change(r.call_key, r.vessel_voyage_key, r.snapshot_id) lc ON true
+WHERE NOT EXISTS (         -- 부두를 옮겨 더 최근에 다른 call_key로 보인 기항은 이전 행 제외
+    SELECT 1 FROM rows_in n
+    WHERE n.vessel_voyage_key = r.vessel_voyage_key
+      AND r.vessel_voyage_key NOT LIKE '%:/'
+      AND n.call_key <> r.call_key
+      AND n.snapshot_id > r.snapshot_id
+);
+
+COMMENT ON VIEW gold.v_schedule_history IS
+    '최근 30일 기항별 마지막으로 알려진 스케줄 + 마지막 변경 (엑셀 다운로드 원천, 기준 시각은 gold.as_of())';
 
 -- -----------------------------------------------------------------------------
 -- ⑤ 화면 표: 기준 시각(as_of)으로 표시 범위와 상태를 정함
