@@ -1,0 +1,20 @@
+# 팀 프로젝트 원본 노트북 (팀원 계정·Azure 접속 정보 포함, 공개 금지)
+original_files/
+
+# 로컬 작업 지침
+CLAUDE.md
+
+# 비밀 정보 (DB 비밀번호 등)
+.env
+
+# Python 가상환경 / 캐시
+.venv/
+__pycache__/
+*.pyc
+
+# 데이터 (원본 수집 파일, 노트북에서 추출한 시드)
+data/raw/
+data/seed/
+
+# OS
+.DS_Store

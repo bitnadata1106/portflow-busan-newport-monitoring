@@ -1,0 +1,12 @@
+# 데이터 처리
+pandas
+# xlsx 읽기 (3·5·7부두)
+openpyxl
+# HTML로 된 xls 읽기 (1·2·4부두), 노트북 출력 HTML 표 추출
+lxml
+html5lib
+beautifulsoup4
+# PostgreSQL 접속 드라이버
+psycopg[binary]
+# .env 파일에서 접속 정보 읽기
+python-dotenv
