@@ -73,7 +73,7 @@ ORDER BY h.terminal_id, h.eta
 
 TERMINAL_SQL = """
 SELECT terminal_id, operator_code, terminal_label,
-       last_success_collected_at, last_attempt_status
+       last_success_collected_at, last_attempt_status, auto_collect
 FROM gold.v_terminal_status
 ORDER BY terminal_id
 """
@@ -109,8 +109,9 @@ def build_payload(conn, schedule_sql: str = SCHEDULE_SQL) -> dict:
             "label": label,
             "last_success_at": iso_kst(last_ok),
             "last_attempt_status": status,          # success / failed / skipped (오류 원문은 제외)
+            "auto_collect": auto,                   # false: 사이트 정책상 자동 수집 제외 (BNCT)
         }
-        for tid, code, label, last_ok, status in conn.execute(TERMINAL_SQL).fetchall()
+        for tid, code, label, last_ok, status, auto in conn.execute(TERMINAL_SQL).fetchall()
     ]
     schedules = schedule_rows(conn, schedule_sql)
     last_ok = [t["last_success_at"] for t in terminals if t["last_success_at"]]

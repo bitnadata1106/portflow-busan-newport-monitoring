@@ -87,7 +87,16 @@ matched AS (
         JOIN silver.load_log pl
           ON pl.snapshot_id = p.snapshot_id AND pl.terminal_id = p.terminal_id AND pl.status = 'success'
         WHERE p.snapshot_id = pv.prev_snapshot_id
-          AND (p.call_key = c.call_key OR p.vessel_voyage_key = c.vessel_voyage_key)
+          AND (p.call_key = c.call_key
+               -- vessel_voyage_key로 잇는 것은 "직전 행이 이번 스냅샷에서 사라졌을 때"만 (부두 이동)
+               -- 같은 항차가 두 부두에 연달아 기항(전배)하면 양쪽 행이 모두 남아 있으므로 잇지 않는다
+               -- 직전 행의 부두가 이번에 수집 실패/제외라면 사라졌는지 알 수 없으므로 잇지 않는다
+               OR (p.vessel_voyage_key = c.vessel_voyage_key
+                   AND EXISTS (SELECT 1 FROM silver.load_log cl
+                               WHERE cl.snapshot_id = c.snapshot_id AND cl.terminal_id = p.terminal_id
+                                 AND cl.status = 'success')
+                   AND NOT EXISTS (SELECT 1 FROM silver.berth_schedule n
+                                   WHERE n.snapshot_id = c.snapshot_id AND n.call_key = p.call_key)))
         ORDER BY (p.call_key = c.call_key) DESC NULLS LAST,
                  (p.terminal_id = c.terminal_id) DESC,
                  p.source_row_number
@@ -137,6 +146,7 @@ COMMENT ON VIEW gold.v_schedule_change IS
 -- -----------------------------------------------------------------------------
 CREATE VIEW gold.v_terminal_status AS
 SELECT t.terminal_id, t.operator_code, t.terminal_label,
+       t.auto_collect,                              -- false면 화면에 '자동 수집 제외' 표시
        ls.snapshot_id  AS last_success_snapshot_id,
        ls.collected_at AS last_success_collected_at,
        la.snapshot_id  AS last_attempt_snapshot_id,

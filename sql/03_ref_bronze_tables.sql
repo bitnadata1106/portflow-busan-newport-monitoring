@@ -22,18 +22,25 @@ COMMENT ON COLUMN ref.terminal.operator_code    IS '운영사 약칭';
 COMMENT ON COLUMN ref.terminal.terminal_label   IS '화면 표시명';
 COMMENT ON COLUMN ref.terminal.file_name_prefix IS '수집 파일명 접두어 (예: PNIT_1부두.xls → PNIT)';
 
-INSERT INTO ref.terminal (terminal_id, operator_code, terminal_label, file_name_prefix) VALUES
-    (1, 'PNIT', '신항1부두', 'PNIT'),
-    (2, 'PNC',  '신항2부두', 'PNC'),
-    (3, 'HJNC', '신항3부두', 'HJNC'),
-    (4, 'HPNT', '신항4부두', 'HPNT'),
-    (5, 'BNCT', '신항5부두', 'BNCT'),
-    (6, 'BCT',  '신항6부두', 'BCT'),
-    (7, 'DGT',  '신항7부두', 'DGT')
+-- step8: 자동 수집 여부 (이미 만든 DB에도 붙도록 ADD COLUMN IF NOT EXISTS)
+-- BNCT는 robots.txt가 자동 접근을 거부(Disallow: /)하므로 자동 수집하지 않는다 (수동 파일은 적재 가능)
+ALTER TABLE ref.terminal ADD COLUMN IF NOT EXISTS auto_collect boolean NOT NULL DEFAULT true;
+COMMENT ON COLUMN ref.terminal.auto_collect IS
+    '1시간 주기 자동 수집 대상 여부 (false: 사이트 정책상 제외, 수동 파일만 적재)';
+
+INSERT INTO ref.terminal (terminal_id, operator_code, terminal_label, file_name_prefix, auto_collect) VALUES
+    (1, 'PNIT', '신항1부두', 'PNIT', true),
+    (2, 'PNC',  '신항2부두', 'PNC',  true),
+    (3, 'HJNC', '신항3부두', 'HJNC', true),
+    (4, 'HPNT', '신항4부두', 'HPNT', true),
+    (5, 'BNCT', '신항5부두', 'BNCT', false),
+    (6, 'BCT',  '신항6부두', 'BCT',  true),
+    (7, 'DGT',  '신항7부두', 'DGT',  true)
 ON CONFLICT (terminal_id) DO UPDATE
     SET operator_code    = EXCLUDED.operator_code,
         terminal_label   = EXCLUDED.terminal_label,
-        file_name_prefix = EXCLUDED.file_name_prefix;
+        file_name_prefix = EXCLUDED.file_name_prefix,
+        auto_collect     = EXCLUDED.auto_collect;
 
 -- -----------------------------------------------------------------------------
 -- bronze.raw_file : 수집 파일 단위 기록 (스냅샷 × 부두당 1행)

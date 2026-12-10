@@ -10,3 +10,9 @@ beautifulsoup4
 psycopg[binary]
 # .env 파일에서 접속 정보 읽기
 python-dotenv
+# 부두 사이트 다운로드 (pipeline/collect.py)
+requests
+# HTTPS 검증에 macOS 인증서 저장소 사용 (python.org Python용)
+truststore
+# 6·7부두 브라우저 자동 조작 (설치된 Google Chrome 사용, playwright install 불필요)
+playwright

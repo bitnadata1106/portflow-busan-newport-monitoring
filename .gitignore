@@ -21,3 +21,6 @@ data/seed/
 
 # light 버전을 위한 원본 데이터
 original_data_202612/
+
+# 수집 로그 (pipeline/collect.py)
+logs/

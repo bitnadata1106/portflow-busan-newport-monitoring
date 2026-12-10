@@ -92,6 +92,12 @@ function el(tag, className, text) {
 }
 
 function terminalWarning(t, now) {
+  // 자동 수집 제외 부두(BNCT: robots.txt가 자동 접근 거부): 실패 경고 대신 제외 사실과 자료 시각
+  if (t.auto_collect === false) {
+    if (!t.last_success_at) return "자동 수집 제외 (사이트 정책)";
+    const p = kstParts(new Date(t.last_success_at));
+    return `자동 수집 제외 · 마지막 자료 ${Number(p.month)}/${Number(p.day)} ${p.hour}:${p.minute}`;
+  }
   if (!t.last_success_at) return "⚠ 수집 데이터 없음";
   const last = new Date(t.last_success_at);
   if (t.last_attempt_status !== "success") {

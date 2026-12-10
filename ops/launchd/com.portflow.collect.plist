@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PortFlow 1시간 주기 수집 (macOS launchd 사용자 에이전트)
+
+  launchd = macOS에 기본으로 있는 예약 실행 관리자 (리눅스의 cron 역할).
+  매시 05분에 pipeline/collect.py를 실행한다 (사이트 갱신이 정시 직후일 수 있어 5분 여유).
+  맥이 잠자기 중이면 그 시각은 건너뛰고, 깨어날 때 밀린 실행이 1번 돈다.
+
+  등록 (__PROJECT_ROOT__를 실제 경로로 바꿔 복사한 뒤 load):
+    sed "s#__PROJECT_ROOT__#$PWD#g" ops/launchd/com.portflow.collect.plist \
+      > ~/Library/LaunchAgents/com.portflow.collect.plist
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.portflow.collect.plist
+  지금 1번 실행:  launchctl kickstart gui/$(id -u)/com.portflow.collect
+  해제:          launchctl bootout gui/$(id -u)/com.portflow.collect
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.portflow.collect</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>__PROJECT_ROOT__/.venv/bin/python</string>
+    <string>__PROJECT_ROOT__/pipeline/collect.py</string>
+  </array>
+
+  <key>WorkingDirectory</key>
+  <string>__PROJECT_ROOT__</string>
+
+  <!-- 매시 05분 -->
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Minute</key>
+    <integer>5</integer>
+  </dict>
+
+  <!-- collect.py가 logs/collect_YYYYMMDD.log에도 쓰지만, 시작 실패 같은 오류를 잡으려고 따로 남김 -->
+  <key>StandardOutPath</key>
+  <string>__PROJECT_ROOT__/logs/launchd.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>__PROJECT_ROOT__/logs/launchd.err.log</string>
+
+  <!-- 등록하자마자 바로 실행하지 않음 (첫 실행은 kickstart로 확인) -->
+  <key>RunAtLoad</key>
+  <false/>
+</dict>
+</plist>
