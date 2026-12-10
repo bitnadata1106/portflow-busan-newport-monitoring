@@ -1,0 +1,169 @@
+/* PortFlow 대시보드 - assets/dashboard_preview_schedule.png 기준 어두운 테마 */
+:root {
+  --bg: #0f1420;
+  --topbar: #1b2230;
+  --panel: #1f2633;
+  --row: #2a3242;
+  --row-alt: #323b4d;
+  --border: #3a4556;
+  --text: #e5e7eb;
+  --muted: #9ca3af;
+  --yellow: #f5c518;
+  --green: #4ade80;
+  --orange: #f97316;
+  --red: #ef4444;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+  font-size: 14px;
+}
+
+/* ---------- 상단 바 ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding: 8px 24px;
+  background: var(--topbar);
+  border-bottom: 1px solid #111827;
+}
+.brand { display: flex; align-items: center; gap: 8px; }
+.logo { width: 44px; height: 38px; }
+.brand-name { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+.brand-name .port { color: #2dd4bf; }
+.brand-name .flow { color: #38bdf8; }
+.title { margin: 0; font-size: 22px; font-weight: 500; flex: 1; }
+
+.refresh { text-align: center; font-size: 12px; }
+.refresh-label { color: var(--text); margin-bottom: 4px; }
+.refresh-value { font-weight: 700; }
+
+.clock {
+  min-width: 190px;
+  padding: 2px 14px 6px;
+  border-bottom: 1px solid var(--border);
+  border-right: 2px solid #374151;
+  color: var(--yellow);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+}
+.fixed-badge {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.banner {
+  padding: 10px 24px;
+  background: #7f1d1d;
+  color: #fff;
+  text-align: center;
+}
+
+/* ---------- 본문 ---------- */
+.container { max-width: 1000px; margin: 0 auto; padding: 24px 16px 8px; }
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+  margin-bottom: 32px;
+}
+.card {
+  height: 84px;
+  padding: 16px 8px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  text-align: center;
+}
+.card-label { font-size: 14px; margin-bottom: 6px; }
+.card-value { font-size: 26px; font-weight: 700; }
+.yellow { color: var(--yellow); }
+.green { color: var(--green); }
+.white { color: #f3f4f6; }
+.orange { color: var(--orange); }
+
+/* ---------- 부두 영역 ---------- */
+.terminal {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  gap: 28px;
+  margin-bottom: 24px;
+}
+.terminal-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 160px;
+  padding: 8px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 4px;
+  font-size: 18px;
+  line-height: 1.45;
+  text-align: center;
+}
+.terminal-warn {
+  margin-top: 8px;
+  color: var(--yellow);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.panel {
+  padding: 10px 10px 14px;
+  background: var(--panel);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  min-height: 160px;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th {
+  padding: 4px 8px 6px;
+  border-bottom: 1px solid #9ca3af;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+}
+td {
+  padding: 3px 8px;
+  background: var(--row);
+  border-bottom: 1px solid var(--bg);
+  white-space: nowrap;
+}
+tbody tr:nth-child(even) td { background: var(--row-alt); }
+td.vessel-name { white-space: normal; }
+td.change { color: var(--red); font-weight: 700; }
+
+.empty { padding: 18px 8px; color: var(--muted); text-align: center; }
+
+/* ---------- 하단 면책 ---------- */
+.disclaimer {
+  max-width: 1000px;
+  margin: 8px auto 32px;
+  padding: 12px 16px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  border-top: 1px solid var(--border);
+}
+.disclaimer p { margin: 0; }
+
+@media (max-width: 760px) {
+  .topbar { flex-wrap: wrap; gap: 12px; }
+  .cards { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .terminal { grid-template-columns: 1fr; gap: 8px; }
+  .terminal-box { min-height: 0; flex-direction: row; gap: 8px; }
+  .panel { overflow-x: auto; }
+}
