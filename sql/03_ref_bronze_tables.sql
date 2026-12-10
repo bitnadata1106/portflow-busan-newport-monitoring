@@ -20,16 +20,16 @@ CREATE TABLE IF NOT EXISTS ref.terminal (
 COMMENT ON TABLE  ref.terminal                  IS '부산신항 7개 부두 기준 정보';
 COMMENT ON COLUMN ref.terminal.operator_code    IS '운영사 약칭';
 COMMENT ON COLUMN ref.terminal.terminal_label   IS '화면 표시명';
-COMMENT ON COLUMN ref.terminal.file_name_prefix IS '수집 파일명 접두어 (예: PNIT_1부두.xls → PNIT_)';
+COMMENT ON COLUMN ref.terminal.file_name_prefix IS '수집 파일명 접두어 (예: PNIT_1부두.xls → PNIT)';
 
 INSERT INTO ref.terminal (terminal_id, operator_code, terminal_label, file_name_prefix) VALUES
-    (1, 'PNIT', '신항1부두', 'PNIT_'),
-    (2, 'PNC',  '신항2부두', 'PNC_'),
-    (3, 'HJNC', '신항3부두', 'HJNC_'),
-    (4, 'HPNT', '신항4부두', 'HPNT_'),
-    (5, 'BNCT', '신항5부두', 'BNCT_'),
-    (6, 'BCT',  '신항6부두', 'BCT_'),
-    (7, 'DGT',  '신항7부두', 'DGT_')
+    (1, 'PNIT', '신항1부두', 'PNIT'),
+    (2, 'PNC',  '신항2부두', 'PNC'),
+    (3, 'HJNC', '신항3부두', 'HJNC'),
+    (4, 'HPNT', '신항4부두', 'HPNT'),
+    (5, 'BNCT', '신항5부두', 'BNCT'),
+    (6, 'BCT',  '신항6부두', 'BCT'),
+    (7, 'DGT',  '신항7부두', 'DGT')
 ON CONFLICT (terminal_id) DO UPDATE
     SET operator_code    = EXCLUDED.operator_code,
         terminal_label   = EXCLUDED.terminal_label,
