@@ -18,3 +18,6 @@ data/seed/
 
 # OS
 .DS_Store
+
+# light 버전을 위한 원본 데이터
+original_data_202612/
