@@ -128,7 +128,14 @@ body {
   min-height: 160px;
 }
 
-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+/* 7개 부두 표의 열 위치를 맞추기 위해 폭 고정: 상태, ETA, 선박명, vessel, ETD, 변경 */
+th:nth-child(1) { width: 12%; }
+th:nth-child(2) { width: 15%; }
+th:nth-child(3) { width: 19%; }
+th:nth-child(4) { width: 7%; }
+th:nth-child(5) { width: 15%; }
+th:nth-child(6) { width: 32%; }
 th {
   padding: 4px 8px 6px;
   border-bottom: 1px solid #9ca3af;
@@ -144,7 +151,9 @@ td {
 }
 tbody tr:nth-child(even) td { background: var(--row-alt); }
 td.vessel-name { white-space: normal; }
-td.change { color: var(--red); font-weight: 700; }
+td.change { white-space: normal; }
+.change-item { color: var(--red); font-weight: 700; font-size: 12px; }
+.change-at { color: var(--muted); font-size: 11px; }
 
 .empty { padding: 18px 8px; color: var(--muted); text-align: center; }
 

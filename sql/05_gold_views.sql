@@ -10,7 +10,9 @@
 --   상태   : 시각 기준. 접안중 ETA<=현재<ETD / 곧 접안 현재<ETA<=현재+2h / 접안예정 그 외
 --            ETD가 지난 배는 표시하지 않는다. 사이트 상태값은 쓰지 않는다
 --   오늘   : KST 자정 기준 달력일
---   변경   : 직전 스냅샷 대비 (최근 30일 안에서만 비교)
+--   변경   : 직전 스냅샷과 비교해 변경을 감지하고(최근 30일 안), 화면에는 그 기항의
+--            "마지막 변경"을 이전→현재 문구로 계속 표시 (다음 변경이 생기면 교체)
+--   표     : 접안 중 + 지금부터 24시간 이내 접안 (출항한 배 제외)
 --   vessel : 화면의 vessel 컬럼 = 선석(berth)
 --   사이트마다 "오늘" 조회 범위가 달라서 화면 범위는 ETA/ETD 시각으로 정한다
 -- =============================================================================
@@ -27,6 +29,27 @@ LANGUAGE sql STABLE AS $$
 $$;
 COMMENT ON FUNCTION gold.as_of() IS
     '대시보드 기준 시각. 세션 설정 portflow.as_of가 있으면 그 시각(검증용), 없으면 now()';
+
+-- ETA 변경 문구: 'ETA 18:00→18:40 (+40분)', 날짜가 다르면 'ETA 12/10 23:00→12/11 00:00 (+1시간)'
+-- 문구 형식은 이 함수 한 곳에서만 정한다 (화면은 받은 문구를 그대로 그림)
+CREATE OR REPLACE FUNCTION gold.fmt_eta_change(prev_eta timestamptz, cur_eta timestamptz) RETURNS text
+LANGUAGE sql STABLE AS $$
+    WITH v AS (
+        SELECT (prev_eta AT TIME ZONE 'Asia/Seoul') AS p,
+               (cur_eta  AT TIME ZONE 'Asia/Seoul') AS c,
+               round(extract(epoch FROM cur_eta - prev_eta) / 60)::int AS m
+    )
+    SELECT 'ETA '
+        || CASE WHEN p::date = c::date
+                THEN to_char(p, 'HH24:MI') || '→' || to_char(c, 'HH24:MI')
+                ELSE to_char(p, 'FMMM/FMDD HH24:MI') || '→' || to_char(c, 'FMMM/FMDD HH24:MI') END
+        || ' (' || CASE WHEN m >= 0 THEN '+' ELSE '-' END          -- +: 늦어짐, -: 당겨짐
+        || concat_ws(' ',
+               CASE WHEN abs(m) / 60 > 0 THEN (abs(m) / 60) || '시간' END,
+               CASE WHEN abs(m) % 60 > 0 THEN (abs(m) % 60) || '분' END)
+        || ')'
+    FROM v
+$$;
 
 -- -----------------------------------------------------------------------------
 -- ② 모든 silver 행을 직전 스냅샷과 비교 (시각과 무관, 변경 이력 전체)
@@ -95,11 +118,19 @@ SELECT
         CASE WHEN eta_changed THEN 'ETA변경' END,
         CASE WHEN berth_changed AND NOT terminal_changed THEN 'vessel 변경' END,  -- 부두가 바뀌면 선석은 당연히 다름
         CASE WHEN terminal_changed THEN '부두변경' END
-    ], NULL) AS change_labels
+    ], NULL) AS change_labels,
+    -- 화면용 이전→현재 문구 (라벨과 같은 조건)
+    array_remove(ARRAY[
+        CASE WHEN eta_changed THEN gold.fmt_eta_change(prev_eta, eta) END,
+        CASE WHEN berth_changed AND NOT terminal_changed THEN 'vessel ' || prev_berth || '→' || berth END,
+        CASE WHEN terminal_changed THEN
+            '부두 ' || (SELECT r.operator_code FROM ref.terminal r WHERE r.terminal_id = prev_terminal_id)
+            || '→' || (SELECT r.operator_code FROM ref.terminal r WHERE r.terminal_id = flagged.terminal_id) END
+    ], NULL) AS change_items
 FROM flagged;
 
 COMMENT ON VIEW gold.v_schedule_change IS
-    '모든 스냅샷 행 × 직전 스냅샷 비교 (call_key → vessel_voyage_key 순 매칭, 30일 이내). is_new는 변경으로 세지 않음';
+    '모든 스냅샷 행 × 직전 스냅샷 비교 (call_key → vessel_voyage_key 순 매칭, 30일 이내). is_new는 변경으로 세지 않음. change_items = 이전→현재 문구';
 
 -- -----------------------------------------------------------------------------
 -- ③ 부두별 최신성: 마지막 성공 수집과 최근 시도 결과
@@ -133,13 +164,27 @@ COMMENT ON VIEW gold.v_terminal_status IS
 -- ④ 화면 원본: 부두마다 마지막으로 성공한 스냅샷의 행 (시각과 무관, JSON 내보내기 원천)
 -- -----------------------------------------------------------------------------
 CREATE VIEW gold.v_schedule_latest AS
-SELECT ts.operator_code, ts.terminal_label, sc.*
+SELECT ts.operator_code, ts.terminal_label, sc.*,
+       lc.change_items AS last_change_items,
+       lc.collected_at AS last_change_at,          -- 그 변경을 감지한 수집 시각
+       lc.snapshot_id  AS last_change_snapshot_id
 FROM gold.v_terminal_status ts
 JOIN gold.v_schedule_change sc
-  ON sc.terminal_id = ts.terminal_id AND sc.snapshot_id = ts.last_success_snapshot_id;
+  ON sc.terminal_id = ts.terminal_id AND sc.snapshot_id = ts.last_success_snapshot_id
+LEFT JOIN LATERAL (        -- 같은 기항의 이력 중 가장 최근 변경 1건 (30일 이내, 부두 이동도 이어짐)
+    SELECT h.change_items, h.collected_at, h.snapshot_id
+    FROM gold.v_schedule_change h
+    WHERE (h.call_key = sc.call_key OR h.vessel_voyage_key = sc.vessel_voyage_key)
+      AND h.snapshot_id <= sc.snapshot_id
+      AND to_timestamp(h.snapshot_id, 'YYYYMMDD_HH24')
+          >= to_timestamp(sc.snapshot_id, 'YYYYMMDD_HH24') - interval '30 days'
+      AND cardinality(h.change_items) > 0
+    ORDER BY h.snapshot_id DESC
+    LIMIT 1
+) lc ON true;
 
 COMMENT ON VIEW gold.v_schedule_latest IS
-    '부두별 최신 성공 스냅샷의 스케줄 + 직전 스냅샷 대비 변경 라벨';
+    '부두별 최신 성공 스냅샷의 스케줄 + 그 기항의 마지막 변경(이전→현재 문구, 감지 시각)';
 
 -- -----------------------------------------------------------------------------
 -- ⑤ 화면 표: 기준 시각(as_of)으로 표시 범위와 상태를 정함
@@ -163,16 +208,16 @@ SELECT
     l.berth AS vessel,
     l.etd,
     to_char(l.etd AT TIME ZONE 'Asia/Seoul', 'FMMM"월" FMDD"일" HH24:MI') AS etd_text,
-    l.change_labels,
-    array_to_string(l.change_labels, ', ') AS change_text,
+    l.last_change_items,
+    array_to_string(l.last_change_items, ', ') AS change_text,
+    l.last_change_at,
     l.call_key, l.snapshot_id, l.collected_at,
     t.now_ts AS as_of
 FROM gold.v_schedule_latest l
 CROSS JOIN t
 WHERE l.eta IS NOT NULL AND l.etd IS NOT NULL
   AND l.etd > t.now_ts                                            -- 출항한 배 제외
-  AND ((l.eta AT TIME ZONE 'Asia/Seoul')::date = t.today          -- 오늘 접안 (KST 달력일)
-       OR l.eta <= t.now_ts + interval '2 hours')                 -- 접안 중 + 자정 넘어 곧 접안
+  AND l.eta <= t.now_ts + interval '24 hours'                     -- 접안 중 + 24시간 이내 접안
 ORDER BY l.terminal_id, l.eta;
 
 COMMENT ON VIEW gold.v_dashboard_schedule IS
@@ -191,10 +236,13 @@ SELECT
     t.now_ts AS as_of,
     (SELECT count(*) FROM gold.v_schedule_latest l
       WHERE (l.eta AT TIME ZONE 'Asia/Seoul')::date = t.today)           AS today_arrivals,
-    (SELECT count(*) FROM gold.v_dashboard_schedule WHERE status_code = 'BERTHED') AS berthed_now,
-    (SELECT count(*) FROM gold.v_dashboard_schedule WHERE status_code = 'SOON')    AS arriving_2h,
-    (SELECT count(*) FROM gold.v_dashboard_schedule
-      WHERE cardinality(change_labels) > 0)                             AS changed_today
+    -- 카드는 표 범위와 별개로 하루 전체 기준 (v_schedule_latest에서 직접 셈)
+    (SELECT count(*) FROM gold.v_schedule_latest l
+      WHERE l.eta <= t.now_ts AND l.etd > t.now_ts)                      AS berthed_now,
+    (SELECT count(*) FROM gold.v_schedule_latest l
+      WHERE l.eta > t.now_ts AND l.eta <= t.now_ts + interval '2 hours') AS arriving_2h,
+    (SELECT count(*) FROM gold.v_schedule_latest l                       -- 마지막 변경을 오늘 감지한 배
+      WHERE (l.last_change_at AT TIME ZONE 'Asia/Seoul')::date = t.today) AS changed_today
 FROM t;
 
 COMMENT ON VIEW gold.v_dashboard_summary IS

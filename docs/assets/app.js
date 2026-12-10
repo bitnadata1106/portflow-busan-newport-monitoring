@@ -12,6 +12,7 @@
 const DATA_URL = "data/schedule.json";
 const HOUR = 3600 * 1000;
 const SOON_MS = 2 * HOUR;            // '곧 접안' 기준 (gold: interval '2 hours')
+const WINDOW_MS = 24 * HOUR;         // 표 범위: 접안 중 + 24시간 이내 접안 (gold: interval '24 hours')
 const STALE_MS = 2 * HOUR;           // 1시간 주기 수집 + 여유. 이보다 오래되면 경고
 const RENDER_EVERY_MS = 60 * 1000;   // 상태·카드 재계산
 const FETCH_EVERY_MS = 5 * 60 * 1000;
@@ -47,11 +48,11 @@ function fmtMonthDayTime(d) {            // '12월 10일 18:40' (gold: eta_text 
 // ---------------------------------------------------------------------------
 // 규칙 (gold.v_dashboard_schedule / gold.v_dashboard_summary 와 1:1 대응)
 // ---------------------------------------------------------------------------
-// 표시 범위: 출항 전이고, (ETA가 오늘이거나 ETA <= 현재+2h)
+// 표 범위 (gold.v_dashboard_schedule WHERE): 출항 전이고 ETA <= 현재+24h
+// → 접안 중인 배 + 앞으로 24시간 안에 접안할 배
 function inScope(r, now) {
   if (!r.eta || !r.etd) return false;
-  return r.etd > now &&
-    (kstDateKey(r.eta) === kstDateKey(now) || r.eta - now <= SOON_MS);
+  return r.etd > now && r.eta - now <= WINDOW_MS;
 }
 
 // 상태: 시각 기준
@@ -66,14 +67,15 @@ function statusOf(r, now) {
   return "PLANNED";
 }
 
+// 카드 (gold.v_dashboard_summary): 표 범위와 별개로 하루 전체 기준
 function summarize(rows, now) {
   const today = kstDateKey(now);
-  const shown = rows.filter((r) => inScope(r, now));
+  const sailing = rows.filter((r) => r.eta && r.etd && r.etd > now);
   return {
     todayArrivals: rows.filter((r) => r.eta && kstDateKey(r.eta) === today).length,
-    berthed: shown.filter((r) => statusOf(r, now) === "BERTHED").length,
-    soon: shown.filter((r) => statusOf(r, now) === "SOON").length,
-    changed: shown.filter((r) => r.change_labels.length > 0).length,
+    berthed: sailing.filter((r) => r.eta <= now).length,
+    soon: sailing.filter((r) => r.eta > now && r.eta - now <= SOON_MS).length,
+    changed: rows.filter((r) => r.change_detected_at && kstDateKey(r.change_detected_at) === today).length,
   };
 }
 
@@ -100,6 +102,23 @@ function terminalWarning(t, now) {
     return `⚠ ${Math.floor((now - last) / HOUR)}시간 전 데이터`;
   }
   return null;
+}
+
+// 변경 칸: 마지막 변경의 이전→현재 문구(빨강, 한 줄에 하나) + 감지 시각(회색)
+// 문구는 gold(gold.fmt_eta_change 등)에서 만든 그대로 쓴다
+function changeCell(r, now) {
+  const td = el("td", "change");
+  if (r.change_items.length === 0) return td;
+  for (const item of r.change_items) td.append(el("div", "change-item", item));
+  if (r.change_detected_at) {
+    const d = r.change_detected_at;
+    const p = kstParts(d);
+    const when = kstDateKey(d) === kstDateKey(now)
+      ? `${p.hour}:${p.minute}`
+      : `${Number(p.month)}/${Number(p.day)} ${p.hour}:${p.minute}`;
+    td.append(el("div", "change-at", `${when} 감지`));
+  }
+  return td;
 }
 
 const COLUMNS = ["상태", "ETA 접안예정시각", "선박명", "vessel", "ETD 출항예정시각", "변경"];
@@ -135,7 +154,7 @@ function renderTerminal(t, rows, now) {
         el("td", "vessel-name", r.vessel_name ?? ""),
         el("td", null, r.vessel ?? ""),
         el("td", null, fmtMonthDayTime(r.etd)),
-        el("td", "change", r.change_labels.join(", ")),
+        changeCell(r, now),
       );
       body.append(tr);
     }
@@ -182,7 +201,8 @@ async function load() {
     for (const r of json.schedules) {      // 문자열 시각을 Date로 한 번만 변환
       r.eta = r.eta ? new Date(r.eta) : null;
       r.etd = r.etd ? new Date(r.etd) : null;
-      r.change_labels = r.change_labels || [];
+      r.change_items = r.change_items || [];
+      r.change_detected_at = r.change_detected_at ? new Date(r.change_detected_at) : null;
     }
     DATA = json;
     document.getElementById("load-error").hidden = true;

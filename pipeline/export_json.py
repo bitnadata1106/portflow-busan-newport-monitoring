@@ -31,19 +31,23 @@ from db import PROJECT_ROOT, connect
 
 DEFAULT_OUT = PROJECT_ROOT / "docs" / "data" / "schedule.json"
 
-# 다음 수집 전까지 화면에 들어올 수 있는 배만 내보낸다 (오늘·내일 ETA).
-# 오늘 ETA인 배는 이미 출항했어도 포함: '오늘 접안 예정' 카드가 gold.v_dashboard_summary와 같도록.
+# 화면 표(접안 중 + 24시간 이내)에 들어올 수 있는 배만 내보낸다.
+#  - ETA <= 기준 시각 + 48시간: JSON이 최대 24시간 늦게 갱신돼도 24시간 범위가 비지 않게
+#  - 오늘 ETA인 배는 이미 출항했어도 포함: '오늘 접안 예정' 카드가 gold.v_dashboard_summary와 같도록
+#  - 오늘 변경을 감지한 배는 ETA가 멀어도 포함: '오늘 스케줄 변경' 카드가 같도록
 SCHEDULE_SQL = """
 WITH t AS (
     SELECT gold.as_of() AS now_ts,
            (gold.as_of() AT TIME ZONE 'Asia/Seoul')::date AS today
 )
-SELECT l.terminal_id, l.vessel_name, l.berth, l.eta, l.etd, l.change_labels
+SELECT l.terminal_id, l.vessel_name, l.berth, l.eta, l.etd,
+       l.last_change_items, l.last_change_at
 FROM gold.v_schedule_latest l
 CROSS JOIN t
 WHERE l.eta IS NOT NULL
-  AND (l.etd > t.now_ts OR (l.eta AT TIME ZONE 'Asia/Seoul')::date = t.today)
-  AND l.eta < ((t.today + 2)::timestamp AT TIME ZONE 'Asia/Seoul')
+  AND (   ((l.etd > t.now_ts OR (l.eta AT TIME ZONE 'Asia/Seoul')::date = t.today)
+           AND l.eta <= t.now_ts + interval '48 hours')
+       OR (l.last_change_at AT TIME ZONE 'Asia/Seoul')::date = t.today)
 ORDER BY l.terminal_id, l.eta
 """
 
@@ -79,9 +83,10 @@ def build_payload(conn) -> dict:
             "vessel": berth,                        # 화면의 vessel 컬럼 = 선석
             "eta": iso_kst(eta),
             "etd": iso_kst(etd),
-            "change_labels": labels or [],
+            "change_items": items or [],             # 마지막 변경의 이전→현재 문구
+            "change_detected_at": iso_kst(changed_at),
         }
-        for tid, name, berth, eta, etd, labels in conn.execute(SCHEDULE_SQL).fetchall()
+        for tid, name, berth, eta, etd, items, changed_at in conn.execute(SCHEDULE_SQL).fetchall()
     ]
     last_ok = [t["last_success_at"] for t in terminals if t["last_success_at"]]
     return {

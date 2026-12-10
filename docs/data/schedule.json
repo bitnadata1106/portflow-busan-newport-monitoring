@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T21:57:14+09:00",
+  "generated_at": "2026-12-10T22:13:00+09:00",
   "last_refreshed_at": "2026-12-10T21:18:24+09:00",
   "terminals": [
     {
@@ -59,23 +59,8 @@
       "vessel": "T3(P)",
       "eta": "2026-12-10T13:00:00+09:00",
       "etd": "2026-12-11T11:00:00+09:00",
-      "change_labels": []
-    },
-    {
-      "terminal_id": 2,
-      "vessel_name": "COSCO FELIXSTOWE",
-      "vessel": "B5",
-      "eta": "2026-12-09T18:00:00+09:00",
-      "etd": "2026-12-10T22:00:00+09:00",
-      "change_labels": []
-    },
-    {
-      "terminal_id": 2,
-      "vessel_name": "MAERSK NOTODDEN",
-      "vessel": "B6",
-      "eta": "2026-12-09T20:16:00+09:00",
-      "etd": "2026-12-10T22:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 2,
@@ -83,7 +68,8 @@
       "vessel": "B4",
       "eta": "2026-12-10T07:15:00+09:00",
       "etd": "2026-12-11T00:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 2,
@@ -91,7 +77,8 @@
       "vessel": "B8",
       "eta": "2026-12-10T16:05:00+09:00",
       "etd": "2026-12-11T08:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 3,
@@ -99,15 +86,8 @@
       "vessel": "3B",
       "eta": "2026-12-09T03:30:00+09:00",
       "etd": "2026-12-11T01:00:00+09:00",
-      "change_labels": []
-    },
-    {
-      "terminal_id": 3,
-      "vessel_name": "ONE HUMBER",
-      "vessel": "1B",
-      "eta": "2026-12-10T22:00:00+09:00",
-      "etd": "2026-12-12T03:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 3,
@@ -115,7 +95,17 @@
       "vessel": "2B",
       "eta": "2026-12-10T22:00:00+09:00",
       "etd": "2026-12-11T06:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
+    },
+    {
+      "terminal_id": 3,
+      "vessel_name": "ONE HUMBER",
+      "vessel": "1B",
+      "eta": "2026-12-10T22:00:00+09:00",
+      "etd": "2026-12-12T03:00:00+09:00",
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 4,
@@ -123,7 +113,8 @@
       "vessel": "T1(S)",
       "eta": "2026-12-10T05:00:00+09:00",
       "etd": "2026-12-11T01:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 4,
@@ -131,7 +122,8 @@
       "vessel": "T3(P)",
       "eta": "2026-12-10T07:00:00+09:00",
       "etd": "2026-12-12T06:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 5,
@@ -139,7 +131,8 @@
       "vessel": "1(S)",
       "eta": "2026-12-10T07:36:00+09:00",
       "etd": "2026-12-12T12:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 5,
@@ -147,17 +140,10 @@
       "vessel": "2(P)",
       "eta": "2026-12-10T18:40:00+09:00",
       "etd": "2026-12-11T20:00:00+09:00",
-      "change_labels": [
-        "ETA변경"
-      ]
-    },
-    {
-      "terminal_id": 6,
-      "vessel_name": "CONTI CHIVALRY",
-      "vessel": "2(S)",
-      "eta": "2026-12-09T21:00:00+09:00",
-      "etd": "2026-12-10T22:00:00+09:00",
-      "change_labels": []
+      "change_items": [
+        "ETA 18:00→18:40 (+40분)"
+      ],
+      "change_detected_at": "2026-12-10T21:18:24+09:00"
     },
     {
       "terminal_id": 6,
@@ -165,7 +151,8 @@
       "vessel": "1(S)",
       "eta": "2026-12-10T08:00:00+09:00",
       "etd": "2026-12-12T13:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 6,
@@ -173,7 +160,8 @@
       "vessel": "3(S)",
       "eta": "2026-12-10T20:00:00+09:00",
       "etd": "2026-12-11T20:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 7,
@@ -181,7 +169,8 @@
       "vessel": "B3(P)",
       "eta": "2026-12-10T02:00:00+09:00",
       "etd": "2026-12-10T18:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 7,
@@ -189,7 +178,8 @@
       "vessel": "B2(P)",
       "eta": "2026-12-10T14:00:00+09:00",
       "etd": "2026-12-11T09:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 7,
@@ -197,9 +187,10 @@
       "vessel": "B1(P)",
       "eta": "2026-12-11T00:00:00+09:00",
       "etd": "2026-12-11T17:00:00+09:00",
-      "change_labels": [
-        "ETA변경"
-      ]
+      "change_items": [
+        "ETA 12/10 23:00→12/11 00:00 (+1시간)"
+      ],
+      "change_detected_at": "2026-12-10T21:18:24+09:00"
     },
     {
       "terminal_id": 7,
@@ -207,7 +198,8 @@
       "vessel": "B3(P)",
       "eta": "2026-12-11T05:00:00+09:00",
       "etd": "2026-12-11T19:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 7,
@@ -215,7 +207,8 @@
       "vessel": "B1(P)",
       "eta": "2026-12-11T19:00:00+09:00",
       "etd": "2026-12-12T23:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 7,
@@ -223,7 +216,8 @@
       "vessel": "B2(P)",
       "eta": "2026-12-11T20:00:00+09:00",
       "etd": "2026-12-12T07:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
     },
     {
       "terminal_id": 7,
@@ -231,7 +225,35 @@
       "vessel": "B3(P)",
       "eta": "2026-12-11T21:00:00+09:00",
       "etd": "2026-12-12T10:00:00+09:00",
-      "change_labels": []
+      "change_items": [],
+      "change_detected_at": null
+    },
+    {
+      "terminal_id": 7,
+      "vessel_name": "BIG GEORGE",
+      "vessel": "B2(P)",
+      "eta": "2026-12-12T04:00:00+09:00",
+      "etd": "2026-12-12T15:00:00+09:00",
+      "change_items": [],
+      "change_detected_at": null
+    },
+    {
+      "terminal_id": 7,
+      "vessel_name": "NOUMEA CHIEF",
+      "vessel": "B3(P)",
+      "eta": "2026-12-12T12:00:00+09:00",
+      "etd": "2026-12-13T10:00:00+09:00",
+      "change_items": [],
+      "change_detected_at": null
+    },
+    {
+      "terminal_id": 7,
+      "vessel_name": "EVER CONFORM",
+      "vessel": "B2(P)",
+      "eta": "2026-12-12T18:00:00+09:00",
+      "etd": "2026-12-13T06:00:00+09:00",
+      "change_items": [],
+      "change_detected_at": null
     }
   ]
 }
