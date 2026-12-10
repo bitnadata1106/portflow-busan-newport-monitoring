@@ -7,52 +7,61 @@
   <link rel="stylesheet" href="assets/app.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <svg class="logo" viewBox="0 0 48 40" aria-hidden="true">
-        <defs>
-          <linearGradient id="lg" x1="0" x2="1">
-            <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#3b82f6"/>
-          </linearGradient>
-        </defs>
-        <path d="M30 4 L30 18 M30 6 L44 6 M30 6 L22 12 M40 6 L40 12" stroke="url(#lg)" stroke-width="2" fill="none"/>
-        <rect x="10" y="14" width="7" height="5" fill="#38bdf8"/>
-        <rect x="18" y="14" width="7" height="5" fill="#22d3ee"/>
-        <rect x="14" y="9" width="7" height="5" fill="#60a5fa"/>
-        <path d="M4 20 H44 L39 29 H9 Z" fill="url(#lg)"/>
-        <path d="M2 33 q5 -4 10 0 t10 0 t10 0 t10 0 t6 0" stroke="#38bdf8" stroke-width="2" fill="none"/>
-      </svg>
-      <span class="brand-name"><span class="port">Port</span><span class="flow">Flow</span></span>
+  <div class="layout">
+    <!-- 왼쪽 사이드바: 로고 + 요약 카드 4개 -->
+    <aside class="sidebar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 48 40" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg" x1="0" x2="1">
+              <stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#3b82f6"/>
+            </linearGradient>
+          </defs>
+          <path d="M30 4 L30 18 M30 6 L44 6 M30 6 L22 12 M40 6 L40 12" stroke="url(#lg)" stroke-width="2" fill="none"/>
+          <rect x="10" y="14" width="7" height="5" fill="#38bdf8"/>
+          <rect x="18" y="14" width="7" height="5" fill="#22d3ee"/>
+          <rect x="14" y="9" width="7" height="5" fill="#60a5fa"/>
+          <path d="M4 20 H44 L39 29 H9 Z" fill="url(#lg)"/>
+          <path d="M2 33 q5 -4 10 0 t10 0 t10 0 t10 0 t6 0" stroke="#38bdf8" stroke-width="2" fill="none"/>
+        </svg>
+        <span class="brand-name"><span class="port">Port</span><span class="flow">Flow</span></span>
+      </div>
+
+      <nav class="cards">
+        <div class="card"><div class="card-label">오늘 접안 예정</div><div class="card-value yellow" id="c-today">-</div></div>
+        <div class="card"><div class="card-label">현재 접안 중</div><div class="card-value green" id="c-berthed">-</div></div>
+        <div class="card"><div class="card-label">2시간 이내 접안</div><div class="card-value white" id="c-soon">-</div></div>
+        <div class="card"><div class="card-label">오늘 스케줄 변경</div><div class="card-value orange" id="c-changed">-</div></div>
+      </nav>
+    </aside>
+
+    <div class="content">
+      <header class="topbar">
+        <h1 class="title">부산신항 7부두 전체 스케줄</h1>
+        <div class="refresh">
+          <div class="refresh-label">마지막 갱신 시각</div>
+          <div class="refresh-value" id="last-refreshed">--:--</div>
+        </div>
+        <div class="clock">
+          <div id="clock-date">----</div>
+          <div id="clock-time">--:--:-- KST</div>
+          <div class="fixed-badge" id="fixed-badge" hidden>기준 시각 고정 (검증용)</div>
+        </div>
+      </header>
+
+      <div class="banner" id="load-error" hidden>데이터를 불러오지 못했습니다. 잠시 후 다시 시도합니다.</div>
+
+      <main class="container">
+        <div id="changes"></div>
+        <div id="terminals"></div>
+      </main>
+
+      <footer class="disclaimer">
+        <p>부산신항 7개 부두 운영사가 공개한 선석 스케줄을 1시간 단위로 수집해 재구성한 <strong>참고용 화면</strong>입니다.</p>
+        <p>공식 운영 시스템이 아니며 실시간 정보를 보장하지 않습니다. 정확한 정보는 각 부두 운영사 사이트에서 확인하세요.</p>
+      </footer>
     </div>
-    <h1 class="title">부산신항 7부두 전체 스케줄</h1>
-    <div class="refresh">
-      <div class="refresh-label">마지막 갱신 시각</div>
-      <div class="refresh-value" id="last-refreshed">--:--</div>
-    </div>
-    <div class="clock">
-      <div id="clock-date">----</div>
-      <div id="clock-time">--:--:-- KST</div>
-      <div class="fixed-badge" id="fixed-badge" hidden>기준 시각 고정 (검증용)</div>
-    </div>
-  </header>
-
-  <div class="banner" id="load-error" hidden>데이터를 불러오지 못했습니다. 잠시 후 다시 시도합니다.</div>
-
-  <main class="container">
-    <section class="cards">
-      <div class="card"><div class="card-label">오늘 접안 예정</div><div class="card-value yellow" id="c-today">-</div></div>
-      <div class="card"><div class="card-label">현재 접안 중</div><div class="card-value green" id="c-berthed">-</div></div>
-      <div class="card"><div class="card-label">2시간 이내 접안</div><div class="card-value white" id="c-soon">-</div></div>
-      <div class="card"><div class="card-label">오늘 스케줄 변경</div><div class="card-value orange" id="c-changed">-</div></div>
-    </section>
-
-    <section id="terminals"></section>
-  </main>
-
-  <footer class="disclaimer">
-    <p>부산신항 7개 부두 운영사가 공개한 선석 스케줄을 1시간 단위로 수집해 재구성한 <strong>참고용 화면</strong>입니다.</p>
-    <p>공식 운영 시스템이 아니며 실시간 정보를 보장하지 않습니다. 정확한 정보는 각 부두 운영사 사이트에서 확인하세요.</p>
-  </footer>
+  </div>
 
   <script src="assets/app.js"></script>
 </body>

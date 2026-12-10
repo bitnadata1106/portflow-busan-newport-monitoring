@@ -249,6 +249,16 @@ COMMENT ON VIEW gold.v_dashboard_summary IS
     '상단 마지막 갱신 시각 + 카드(오늘 접안 예정 / 현재 접안 중 / 2시간 이내 접안 / 오늘 스케줄 변경)';
 
 -- -----------------------------------------------------------------------------
+-- ⑥-2 변경된 스케줄 표: 화면 표 범위 안의 배 중 변경 문구가 있는 배 (최근 감지 순)
+-- -----------------------------------------------------------------------------
+CREATE VIEW gold.v_dashboard_changes AS
+SELECT * FROM gold.v_dashboard_schedule
+WHERE change_text <> ''
+ORDER BY last_change_at DESC, eta;
+
+COMMENT ON VIEW gold.v_dashboard_changes IS '대시보드 상단 "변경된 스케줄" 표 (부두 구분 없이 변경 문구가 있는 배)';
+
+-- -----------------------------------------------------------------------------
 -- ⑦ 부두별 얇은 View
 -- -----------------------------------------------------------------------------
 CREATE VIEW gold.v_dashboard_schedule_t1 AS SELECT * FROM gold.v_dashboard_schedule WHERE terminal_id = 1;

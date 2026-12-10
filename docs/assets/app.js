@@ -104,11 +104,18 @@ function terminalWarning(t, now) {
   return null;
 }
 
-// 변경 칸: 마지막 변경의 이전→현재 문구(빨강, 한 줄에 하나) + 감지 시각(회색)
-// 문구는 gold(gold.fmt_eta_change 등)에서 만든 그대로 쓴다
-function changeCell(r, now) {
-  const td = el("td", "change");
+// 변경 칸: 마지막 변경의 이전→현재 문구 (gold.fmt_eta_change 등에서 만든 그대로)
+//  - 변경 표(detailed): 문구 한 줄에 하나 + 감지 시각(회색)
+//  - 부두 표: 한 줄로 이어 쓰고 넘치면 '…' (행 높이 고정), 전체 문구는 마우스를 올리면 보임
+function changeCell(r, now, detailed) {
+  const td = el("td", detailed ? "change" : "change one-line");
   if (r.change_items.length === 0) return td;
+  if (!detailed) {
+    const text = r.change_items.join(" · ");
+    td.append(el("span", "change-item", text));
+    td.title = text;
+    return td;
+  }
   for (const item of r.change_items) td.append(el("div", "change-item", item));
   if (r.change_detected_at) {
     const d = r.change_detected_at;
@@ -123,46 +130,72 @@ function changeCell(r, now) {
 
 const COLUMNS = ["상태", "ETA 접안예정시각", "선박명", "vessel", "ETD 출항예정시각", "변경"];
 
+// 표 한 개: 머리줄 + 행. withTerminal이면 맨 앞에 '부두' 컬럼 (변경 표용)
+function buildTable(rows, now, withTerminal, codeOf) {
+  const table = el("table", withTerminal ? "with-terminal" : null);
+  const head = el("tr");
+  (withTerminal ? ["부두", ...COLUMNS] : COLUMNS).forEach((c) => head.append(el("th", null, c)));
+  const thead = el("thead");
+  thead.append(head);
+  const body = el("tbody");
+  for (const r of rows) body.append(renderRow(r, now, withTerminal ? codeOf(r.terminal_id) : null));
+  table.append(thead, body);
+  return table;
+}
+
+function renderRow(r, now, terminalCode) {
+  const tr = el("tr");
+  if (terminalCode !== null) tr.append(el("td", "terminal-code", terminalCode));
+  tr.append(
+    el("td", null, STATUS[statusOf(r, now)]),
+    el("td", null, fmtMonthDayTime(r.eta)),
+    el("td", "vessel-name", r.vessel_name ?? ""),
+    el("td", null, r.vessel ?? ""),
+    el("td", null, fmtMonthDayTime(r.etd)),
+    changeCell(r, now, terminalCode !== null),
+  );
+  return tr;
+}
+
+function panelTitle(text, warn) {
+  const h = el("div", "panel-title");
+  h.append(el("span", "panel-name", text));
+  if (warn) h.append(el("span", "panel-warn", warn));
+  return h;
+}
+
+// 부두별 패널: 제목 줄(부두명) + 표 (gold.v_dashboard_schedule_t1..t7)
+// 부두별 패널: [부두명(PNIT / 1부두) | 표] (gold.v_dashboard_schedule_t1..t7)
 function renderTerminal(t, rows, now) {
-  const wrap = el("section", "terminal");
-
-  const box = el("div", "terminal-box");
-  box.append(el("div", null, t.code), el("div", null, `${t.terminal_id}부두`));
+  const panel = el("section", "panel terminal");
+  const name = el("div", "terminal-name");
+  name.append(el("div", null, t.code), el("div", null, `${t.terminal_id}부두`));
   const warn = terminalWarning(t, now);
-  if (warn) box.append(el("div", "terminal-warn", warn));
+  if (warn) name.append(el("div", "terminal-warn", warn));
 
-  const panel = el("div", "panel");
+  const body = el("div", "terminal-body");
   const shown = rows
     .filter((r) => r.terminal_id === t.terminal_id && inScope(r, now))
     .sort((a, b) => a.eta - b.eta);
+  body.append(shown.length
+    ? buildTable(shown, now, false)
+    : el("div", "empty", "표시할 스케줄이 없습니다"));
+  panel.append(name, body);
+  return panel;
+}
 
-  if (shown.length === 0) {
-    panel.append(el("div", "empty", "표시할 스케줄이 없습니다"));
-  } else {
-    const table = el("table");
-    const head = el("tr");
-    COLUMNS.forEach((c) => head.append(el("th", null, c)));
-    const thead = el("thead");
-    thead.append(head);
-    table.append(thead);
-    const body = el("tbody");
-    for (const r of shown) {
-      const tr = el("tr");
-      tr.append(
-        el("td", null, STATUS[statusOf(r, now)]),
-        el("td", null, fmtMonthDayTime(r.eta)),
-        el("td", "vessel-name", r.vessel_name ?? ""),
-        el("td", null, r.vessel ?? ""),
-        el("td", null, fmtMonthDayTime(r.etd)),
-        changeCell(r, now),
-      );
-      body.append(tr);
-    }
-    table.append(body);
-    panel.append(table);
-  }
-  wrap.append(box, panel);
-  return wrap;
+// 변경된 스케줄 패널: 표 범위 안의 배 중 변경 문구가 있는 배, 최근 감지 순
+// (gold.v_dashboard_changes)
+function renderChanges(rows, now, codeOf) {
+  const shown = rows
+    .filter((r) => inScope(r, now) && r.change_items.length > 0)
+    .sort((a, b) => (b.change_detected_at - a.change_detected_at) || (a.eta - b.eta));
+  const panel = el("section", "panel changes");
+  panel.append(panelTitle(`변경된 스케줄 ${shown.length}건`));
+  panel.append(shown.length
+    ? buildTable(shown, now, true, codeOf)
+    : el("div", "empty", "변경된 스케줄이 없습니다"));
+  return panel;
 }
 
 function render() {
@@ -183,8 +216,11 @@ function render() {
       kstDateKey(last) === kstDateKey(now) ? `${p.hour}:${p.minute}` : fmtMonthDayTime(last);
   }
 
-  const container = document.getElementById("terminals");
-  container.replaceChildren(...DATA.terminals.map((t) => renderTerminal(t, rows, now)));
+  const codes = new Map(DATA.terminals.map((t) => [t.terminal_id, t.code]));
+  document.getElementById("changes").replaceChildren(
+    renderChanges(rows, now, (id) => `${codes.get(id) ?? "?"}(${id})`));
+  document.getElementById("terminals").replaceChildren(
+    ...DATA.terminals.map((t) => renderTerminal(t, rows, now)));
 }
 
 function tickClock() {

@@ -1,4 +1,4 @@
-/* PortFlow 대시보드 - assets/dashboard_preview_schedule.png 기준 어두운 테마 */
+/* PortFlow 대시보드 - 어두운 테마, 왼쪽 사이드바(로고·카드) + 본문(변경 표·부두 표) */
 :root {
   --bg: #0f1420;
   --topbar: #1b2230;
@@ -12,6 +12,7 @@
   --green: #4ade80;
   --orange: #f97316;
   --red: #ef4444;
+  --sidebar-w: 200px;
 }
 
 * { box-sizing: border-box; }
@@ -24,20 +25,53 @@ body {
   font-size: 14px;
 }
 
-/* ---------- 상단 바 ---------- */
-.topbar {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  padding: 8px 24px;
+.layout { display: flex; min-height: 100vh; }
+
+/* ---------- 왼쪽 사이드바 ---------- */
+.sidebar {
+  position: sticky;
+  top: 0;
+  flex: 0 0 var(--sidebar-w);
+  width: var(--sidebar-w);
+  height: 100vh;
+  padding: 10px 14px;
   background: var(--topbar);
-  border-bottom: 1px solid #111827;
+  border-right: 1px solid #111827;
+  overflow-y: auto;
 }
-.brand { display: flex; align-items: center; gap: 8px; }
+.brand { display: flex; align-items: center; gap: 8px; height: 50px; margin-bottom: 18px; }
 .logo { width: 44px; height: 38px; }
 .brand-name { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
 .brand-name .port { color: #2dd4bf; }
 .brand-name .flow { color: #38bdf8; }
+
+.cards { display: flex; flex-direction: column; gap: 10px; }
+.card {
+  padding: 8px 6px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  text-align: center;
+}
+.card-label { font-size: 12px; margin-bottom: 2px; }
+.card-value { font-size: 20px; font-weight: 700; }
+.yellow { color: var(--yellow); }
+.green { color: var(--green); }
+.white { color: #f3f4f6; }
+.orange { color: var(--orange); }
+
+/* ---------- 오른쪽 본문 ---------- */
+.content { flex: 1; min-width: 0; }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 70px;
+  padding: 0 24px;
+  background: var(--topbar);
+  border-bottom: 1px solid #111827;
+}
 .title { margin: 0; font-size: 22px; font-weight: 500; flex: 1; }
 
 .refresh { text-align: center; font-size: 12px; }
@@ -46,96 +80,85 @@ body {
 
 .clock {
   min-width: 190px;
-  padding: 2px 14px 6px;
+  padding: 2px 14px 4px;
   border-bottom: 1px solid var(--border);
   border-right: 2px solid #374151;
   color: var(--yellow);
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 800;
   line-height: 1.1;
   text-align: center;
 }
-.fixed-badge {
-  margin-top: 2px;
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 400;
-}
+.fixed-badge { margin-top: 2px; color: var(--muted); font-size: 10px; font-weight: 400; }
 
-.banner {
-  padding: 10px 24px;
-  background: #7f1d1d;
-  color: #fff;
-  text-align: center;
-}
+.banner { padding: 10px 24px; background: #7f1d1d; color: #fff; text-align: center; }
 
-/* ---------- 본문 ---------- */
-.container { max-width: 1000px; margin: 0 auto; padding: 24px 16px 8px; }
+.container { max-width: 1000px; margin: 0 auto; padding: 20px 16px 8px; }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 24px;
-  margin-bottom: 32px;
-}
-.card {
-  height: 84px;
-  padding: 16px 8px;
-  background: var(--panel);
-  border: 2px solid var(--border);
-  text-align: center;
-}
-.card-label { font-size: 14px; margin-bottom: 6px; }
-.card-value { font-size: 26px; font-weight: 700; }
-.yellow { color: var(--yellow); }
-.green { color: var(--green); }
-.white { color: #f3f4f6; }
-.orange { color: var(--orange); }
-
-/* ---------- 부두 영역 ---------- */
-.terminal {
-  display: grid;
-  grid-template-columns: 112px 1fr;
-  gap: 28px;
-  margin-bottom: 24px;
-}
-.terminal-box {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  min-height: 160px;
-  padding: 8px;
-  background: var(--panel);
-  border: 2px solid var(--border);
-  border-radius: 4px;
-  font-size: 18px;
-  line-height: 1.45;
-  text-align: center;
-}
-.terminal-warn {
-  margin-top: 8px;
-  color: var(--yellow);
-  font-size: 11px;
-  line-height: 1.3;
-}
-
+/* ---------- 패널 (변경 표 / 부두 표 공통) ---------- */
 .panel {
+  margin-bottom: 20px;
   padding: 10px 10px 14px;
   background: var(--panel);
   border: 2px solid var(--border);
   border-radius: 8px;
-  min-height: 160px;
 }
+.panel.terminal {
+  display: grid;
+  grid-template-columns: 96px 1fr;   /* 부두명 칸 | 표 */
+  min-height: 120px;
+  margin-bottom: 0;
+  padding: 16px 0;
+  /* 상자 대신 페이지 배경 위에 두고, 부두 사이는 가로 구분선으로 나눈다 */
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+}
+#terminals { border-top: 1px solid var(--border); }
+.terminal-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 0 6px;
+  border-right: 1px solid var(--border);
+  font-size: 18px;                   /* 기존 부두 박스 글자 크기 유지 */
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+.terminal-warn { margin-top: 6px; color: var(--yellow); font-size: 11px; font-weight: 400; line-height: 1.3; word-break: keep-all; }
+.terminal-body { min-width: 0; padding-left: 10px; }
+.panel.changes { border-color: #7c2d12; }   /* 변경 표는 주황 계열 테두리로 구분 */
+
+.panel-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 2px 4px 8px;
+}
+.panel-name { font-size: 18px; font-weight: 600; }   /* 기존 부두 박스 글자 크기 유지 */
+.panel.changes .panel-name { color: var(--orange); }
+.panel-warn { color: var(--yellow); font-size: 12px; }
 
 table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
-/* 7개 부두 표의 열 위치를 맞추기 위해 폭 고정: 상태, ETA, 선박명, vessel, ETD, 변경 */
+/* 부두 표의 열 위치를 맞추기 위해 폭 고정: 상태, ETA, 선박명, vessel, ETD, 변경 */
 th:nth-child(1) { width: 12%; }
 th:nth-child(2) { width: 15%; }
 th:nth-child(3) { width: 19%; }
 th:nth-child(4) { width: 7%; }
 th:nth-child(5) { width: 15%; }
 th:nth-child(6) { width: 32%; }
+/* 변경 표는 맨 앞에 부두 컬럼이 하나 더 있다 */
+table.with-terminal th:nth-child(1) { width: 7%; }
+table.with-terminal th:nth-child(2) { width: 11%; }
+table.with-terminal th:nth-child(3) { width: 14%; }
+table.with-terminal th:nth-child(4) { width: 18%; }
+table.with-terminal th:nth-child(5) { width: 7%; }
+table.with-terminal th:nth-child(6) { width: 14%; }
+table.with-terminal th:nth-child(7) { width: 29%; }
+
 th {
   padding: 4px 8px 6px;
   border-bottom: 1px solid #9ca3af;
@@ -151,7 +174,11 @@ td {
 }
 tbody tr:nth-child(even) td { background: var(--row-alt); }
 td.vessel-name { white-space: normal; }
+td.terminal-code { font-weight: 700; }
 td.change { white-space: normal; }
+/* 부두 표의 변경 칸: 한 줄 고정 (행 높이 일정), 넘치면 … */
+td.change.one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.panel.terminal td { height: 28px; }
 .change-item { color: var(--red); font-weight: 700; font-size: 12px; }
 .change-at { color: var(--muted); font-size: 11px; }
 
@@ -169,10 +196,22 @@ td.change { white-space: normal; }
 }
 .disclaimer p { margin: 0; }
 
+/* ---------- 좁은 화면: 사이드바를 위쪽 가로 띠로 ---------- */
 @media (max-width: 760px) {
-  .topbar { flex-wrap: wrap; gap: 12px; }
-  .cards { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-  .terminal { grid-template-columns: 1fr; gap: 8px; }
-  .terminal-box { min-height: 0; flex-direction: row; gap: 8px; }
+  .layout { flex-direction: column; }
+  .sidebar {
+    position: static;
+    width: auto;
+    height: auto;
+    flex: none;
+    border-right: none;
+    border-bottom: 1px solid #111827;
+  }
+  .brand { margin-bottom: 8px; }
+  .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .topbar { flex-wrap: wrap; height: auto; padding: 8px 16px; gap: 12px; }
   .panel { overflow-x: auto; }
+  .panel.terminal { grid-template-columns: 72px 1fr; }
+  .terminal-name { font-size: 15px; }
+  table { min-width: 640px; }
 }
